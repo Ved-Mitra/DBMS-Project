@@ -1,0 +1,62 @@
+# Compiled Object files
+*.o
+*.obj
+*.a
+*.so
+*.dylib
+*.dll
+
+# Executables
+a.out
+*.out
+*.exe
+testpf
+testhash
+test1
+test2
+test3
+test_buffer
+test_slotted
+benchmark_buffer
+evaluate_space
+evaluate_indexing
+
+# ToyDB Generated Database & Index Files
+file1
+file2
+testrel*
+*.0
+*.1
+*.2
+*.3
+*.4
+*.db
+*.dat
+*.idx
+
+# Editor & System Files
+*~
+*.swp
+*.swo
+*.swn
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python Cache & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Submission archives
+*.tar.gz
+*.zip
+*.tar
+
+# Protect assignment PDF
+!Assignment.pdf
