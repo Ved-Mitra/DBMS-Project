@@ -60,3 +60,7 @@ env/
 
 # Protect assignment PDF
 !Assignment.pdf
+
+#bash script
+start.sh
+delete.sh
