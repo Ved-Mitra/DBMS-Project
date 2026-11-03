@@ -12,6 +12,7 @@ a.out
 *.exe
 testpf
 testhash
+testbuffer
 test1
 test2
 test3
@@ -24,6 +25,7 @@ evaluate_indexing
 # ToyDB Generated Database & Index Files
 file1
 file2
+test_buffer_db*
 testrel*
 *.0
 *.1
@@ -50,6 +52,7 @@ __pycache__/
 *$py.class
 .venv/
 venv/
+graph/venv/
 env/
 .pytest_cache/
 
