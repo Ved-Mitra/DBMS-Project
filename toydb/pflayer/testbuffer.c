@@ -23,13 +23,10 @@ static void cleanup_db() {
     unlink(TEST_DB);
 }
 
-/* ========================================================================= */
-/* Unit Tests                                                                */
-/* ========================================================================= */
 
 static void test_buffer_size() {
     int err;
-    printf("\n--- [Unit Test 1] Configurable Buffer Pool Size ---\n");
+    printf("\n[Unit Test 1] Configurable Buffer Pool Size\n");
 
     /* Setting invalid sizes (0 or negative) should fail with PFE_BUFFERSIZE */
     err = PF_SetBufferSize(0);
@@ -45,7 +42,7 @@ static void test_buffer_size() {
     err = PF_SetBufferSize(10);
     assert(err == PFE_OK);
     printf("Successfully set buffer pool size to 10 buffers.\n");
-    printf("[✔] Unit Test 1 passed!\n");
+    printf("Unit Test 1 passed!\n");
 }
 
 static void test_dirty_and_write() {
@@ -53,7 +50,7 @@ static void test_dirty_and_write() {
     char *pagebuf;
     PFstats stats;
 
-    printf("\n--- [Unit Test 2] Dirty Page Tracking & PF_MarkDirty ---\n");
+    printf("\n[Unit Test 2] Dirty Page Tracking & PF_MarkDirty\n");
     cleanup_db();
     PF_Init();
     PF_ResetStats();
@@ -110,7 +107,7 @@ static void test_dirty_and_write() {
     assert(err == PFE_OK);
 
     cleanup_db();
-    printf("[✔] Unit Test 2 passed!\n");
+    printf("Unit Test 2 passed!\n");
 }
 
 static void test_lru_replacement() {
@@ -118,7 +115,7 @@ static void test_lru_replacement() {
     char *pagebuf;
     PFstats stats;
 
-    printf("\n--- [Unit Test 3] LRU Page Replacement Strategy ---\n");
+    printf("\n[Unit Test 3] LRU Page Replacement Strategy\n");
     cleanup_db();
     PF_Init();
     PF_ResetStats();
@@ -163,7 +160,7 @@ static void test_lru_replacement() {
     err = PF_CloseFile(fd);
     assert(err == PFE_OK);
     cleanup_db();
-    printf("[✔] Unit Test 3 passed!\n");
+    printf("Unit Test 3 passed!\n");
 }
 
 static void test_mru_replacement() {
@@ -171,7 +168,7 @@ static void test_mru_replacement() {
     char *pagebuf;
     PFstats stats;
 
-    printf("\n--- [Unit Test 4] MRU Page Replacement Strategy ---\n");
+    printf("\n[Unit Test 4] MRU Page Replacement Strategy\n");
     cleanup_db();
     PF_Init();
     PF_ResetStats();
@@ -229,12 +226,10 @@ static void test_mru_replacement() {
     err = PF_CloseFile(fd);
     assert(err == PFE_OK);
     cleanup_db();
-    printf("[✔] Unit Test 4 passed!\n");
+    printf("Unit Test 4 passed!\n");
 }
 
-/* ========================================================================= */
 /* Benchmark: Query Mixtures (Read/Write) for Plotting                       */
-/* ========================================================================= */
 
 #define BENCH_NUM_PAGES   50
 #define BENCH_BUFFER_SIZE 10
@@ -277,20 +272,16 @@ static void run_benchmark() {
         fprintf(csv, "strategy,write_pct,read_pct,logical_reads,logical_writes,physical_reads,physical_writes,page_hits,page_misses,pages_accessed,hit_rate_pct\n");
     }
 
-    printf("\n======================================================================\n");
     printf("        RUNNING READ/WRITE QUERY MIXTURE BENCHMARK                    \n");
-    printf("  (Pages: %d, Buffer Size: %d, Queries per mixture: %d)               \n",
-           BENCH_NUM_PAGES, BENCH_BUFFER_SIZE, BENCH_NUM_QUERIES);
-    printf("======================================================================\n");
+    printf("  (Pages: %d, Buffer Size: %d, Queries per mixture: %d)               \n",BENCH_NUM_PAGES, BENCH_BUFFER_SIZE, BENCH_NUM_QUERIES);
 
     for (int s = 0; s < 2; s++) {
         int strat = strategies[s];
         const char *sname = strat_names[s];
 
-        printf("\n>>> Evaluating Strategy: %s <<<\n", sname);
+        printf("\nEvaluating Strategy: %s\n", sname);
         printf("%-6s | %-10s | %-8s | %-8s | %-8s | %-8s | %-8s | %-8s\n",
                "Strat", "Read/Write", "LogRead", "LogWrite", "PhyRead", "PhyWrite", "Hits", "Misses");
-        printf("--------------------------------------------------------------------------------\n");
 
         for (int m = 0; m < num_mixtures; m++) {
             int write_pct = write_percentages[m];
@@ -366,9 +357,7 @@ static void run_benchmark() {
 }
 
 int main(int argc, char **argv) {
-    printf("======================================================================\n");
     printf("            TOYDB OBJECTIVE 1: BUFFER MANAGER TEST SUITE             \n");
-    printf("======================================================================\n");
 
     /* 1. Run Unit Tests */
     test_buffer_size();
@@ -376,7 +365,7 @@ int main(int argc, char **argv) {
     test_lru_replacement();
     test_mru_replacement();
 
-    printf("\n[✔] ALL UNIT TESTS PASSED SUCCESSFULLY!\n");
+    printf("\nALL UNIT TESTS PASSED SUCCESSFULLY!\n");
 
     /* 2. Run Benchmark & Generate CSV for plotting */
     run_benchmark();
