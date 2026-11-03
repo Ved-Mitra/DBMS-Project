@@ -1,5 +1,10 @@
 /* pftypes.h: declarations for Paged File interface */
 
+// MRU / LRU selection startegy
+#define PF_STRAT_LRU 0
+#define PF_STRAT_MRU 1
+
+
 /**************************** File Page Decls *********************/
 /* Each file contains a header, which is a integer pointing
 to the first free page, or -1 if no more free pages in the file.
@@ -31,10 +36,12 @@ typedef struct PFftab_ele {
 	int unixfd;	/* unix file descriptor*/
 	PFhdr_str hdr;	/* file header */
 	short hdrchanged; /* TRUE if file header has changed */
+	int strategy;
 } PFftab_ele;
 
 /************************** Buffer Page Decls *********************/
 #define PF_MAX_BUFS	20	/* max # of buffers */
+extern int PF_bufSize;
 
 /* buffer page decl */
 typedef struct PFbpage {
@@ -76,5 +83,8 @@ extern PFhashPrint();
 /****************** Interface functions from Buffer Manager *************/
 extern PFbufGet();
 extern PFbufUnfix();
-extern PFbufalloc();
+extern PFbufAlloc();
 extern PFbufReleaseFile();
+extern PFbufMarkDirty();
+extern PFstats PFbufGetStats();
+extern void PFbufResetStats();

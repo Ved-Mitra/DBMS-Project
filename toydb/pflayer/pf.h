@@ -24,6 +24,7 @@
 #define PFE_EOF		-14	/* end of file */
 #define PFE_PAGEFREE	-15	/* page already free */
 #define PFE_PAGEUNFIXED	-16	/* page already unfixed */
+#define PFE_BUFFERSIZE -20 // Invalid page buffer size
 
 /* Internal error: please report to the TA */
 #define PFE_PAGEINBUF	-17	/* new page to be allocated already in buffer */
@@ -34,7 +35,30 @@
 /* page size */
 #define PF_PAGE_SIZE	4096
 
+// Page replacement algorithm Policy
+#define PF_STRAT_LRU 0
+#define PF_STRAT_MRU 1
+
 /* externs from the PF layer */
 extern int PFerrno;		/* error number of last error */
 extern void PF_Init();
 extern void PF_PrintError();
+
+// PF Statistics
+typedef struct PFstats{
+	long logical_reads;
+	long logical_writes;
+	long physical_reads;
+	long physical_writes;
+	long page_hits;
+	long page_misses;
+	long pages_accessed;
+}PFstats;
+
+// Page replacement algorithm policy methods
+int  PF_OpenFileWithStrategy(char *fname, int strategy);
+int  PF_MarkDirty(int fd, int pagenum);
+int PF_SetBufferSize(int size);
+void PF_GetStats(PFstats *stats);
+void PF_PrintStats(void);
+void PF_ResetStats(void);

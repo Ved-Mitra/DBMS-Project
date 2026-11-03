@@ -3,6 +3,7 @@
 #include <sys/types.h>
 #include <fcntl.h>
 #include <sys/file.h>
+#include <string.h>
 #include "pf.h"
 #include "pftypes.h"
 
@@ -14,6 +15,7 @@
 int PFerrno = PFE_OK;	/* last error message */
 
 static PFftab_ele PFftab[PF_FTAB_SIZE]; /* table of opened files */
+PFstats PFStatistics;
 
 /* true if file descriptor fd is invaild */
 #define PFinvalidFd(fd) ((fd) < 0 || (fd) >= PF_FTAB_SIZE \
@@ -65,6 +67,24 @@ int i;
 			return(i);
 	}
 	return(-1);
+}
+
+int PF_GetStrategy(fd)
+int fd; // file descriptor
+/*
+SPECIFICATION:
+	Returns the strategy for respective file dscriptor
+AUTHRO:
+	Ved
+RETURN VALUE:
+	PF_STRAT_MRU if strategy for that fd is MRU 
+	otherwise LRU
+*/
+{
+	if(PFinvalidFd(fd)){
+		return PF_STRAT_LRU;
+	}
+	return PFftab[fd].strategy;
 }
 
 static PFftabFindFree()
@@ -334,6 +354,73 @@ int fd; /* file descriptor */
 		return(PFerrno);
 	}
 
+	PFftab[fd].strategy=PF_STRAT_LRU;
+	return(fd);
+}
+
+PF_OpenFileWithStrategy(fname,strategy)
+char *fname;		/* name of the file to open */
+int strategy; //strategy to open file with
+/****************************************************************************
+SPECIFICATIONS:
+	Open the paged file whose name is fname with startegy (LRU/MRU).  It is possible to open
+	a file more than once. Warning: Openinging a file more than once for 
+	write operations is not prevented. The possible consequence is
+	the corruption of the file structure, which will crash
+	the Paged File functions. On the other hand, opening a file
+	more than once for reading is OK.
+
+AUTHOR: Ved
+
+RETURN VALUE:
+	The file descriptor, which is >= 0, if no error.
+	PF error codes otherwise.
+
+IMPLEMENTATION NOTES:
+	A file opened more than once will have different file descriptors
+	returned. Separate buffers are used.
+*****************************************************************************/
+{
+int count;	/* # of bytes in read */
+int fd; /* file descriptor */
+
+	/* find a free entry in the file table */
+	if ((fd=PFftabFindFree())< 0){
+		/* file table full */
+		PFerrno = PFE_FTABFULL;
+		return(PFerrno);
+	}
+
+	/* open the file */
+	if ((PFftab[fd].unixfd = open(fname,O_RDWR))< 0){
+		/* can't open the file */
+		PFerrno = PFE_UNIX;
+		return(PFerrno);
+	}
+
+	/* Read the file header */
+	if ((count=read(PFftab[fd].unixfd,(char *)&PFftab[fd].hdr,PF_HDR_SIZE))
+				!= PF_HDR_SIZE){
+		if (count < 0)
+			/* unix error */
+			PFerrno = PFE_UNIX;
+		else	/* not enough bytes in file */
+			PFerrno = PFE_HDRREAD;
+		close(PFftab[fd].unixfd);
+		return(PFerrno);
+	}
+	/* set file header to be not changed */
+	PFftab[fd].hdrchanged = FALSE;
+
+	/* save the file name */
+	if ((PFftab[fd].fname = savestr(fname)) == NULL){
+		/* no memory */
+		close(PFftab[fd].unixfd);
+		PFerrno = PFE_NOMEM;
+		return(PFerrno);
+	}
+
+	PFftab[fd].strategy=strategy;
 	return(fd);
 }
 
@@ -700,6 +787,103 @@ RETURN VALUE:
 	return(PFbufUnfix(fd,pagenum,dirty));
 }
 
+int PF_MarkDirty(fd, pagenum)
+int fd; //file descriptor
+int pagenum; //page number
+/*
+SPECIFICATIONS:
+	this function marks a pagen dirty
+AUTHOR:	
+	Ved
+RETURN VALUE:
+	integer
+*/
+{
+	if(PFinvalidFd(fd)){
+		PFerrno=PFE_FD;
+		return (PFerrno);
+	}
+	if(PFinvalidPagenum(fd,pagenum)){
+		PFerrno=PFE_INVALIDPAGE;
+		return PFerrno;
+	}
+	return PFbufMarkDirty(fd,pagenum);
+}
+
+int PF_SetBufferSize(size)
+int size; //buffer size to set
+/*
+SPECIFICATIONS:
+	Sets the buffer size
+AUTHOR:
+	Ved
+RETURN VALUE:
+	integer
+*/
+{
+	if(size<=0){
+		PFerrno=PFE_BUFFERSIZE;
+		return PFerrno;
+	}
+	PF_bufSize=size;
+	return PFE_OK;
+}
+
+void PF_GetStats(stats)
+PFstats *stats; // statistics variable
+/*
+SPECIFICATIONS:
+	Gets the statististics from buf.c
+AUTHOR:
+	Ved
+RETURN VALUE:
+	none
+GLOBAL VARIABLES MODIFIED:
+	PFStatitics
+*/
+{
+	PFStatistics=PFbufGetStats();
+	if(stats!=NULL){
+		*stats=PFStatistics;
+	}
+}
+
+void PF_PrintStats()
+/*
+SPECIFICATIONS:
+	Prints PF statistics
+AUTHOR:
+	Ved
+RETURN VALUE:
+	none
+*/
+{
+	PF_GetStats(&PFStatistics);
+	fprintf(stdout,"Logical reads: \t%ld\n",PFStatistics.logical_reads);
+	fprintf(stdout,"Logical writes: \t%ld\n",PFStatistics.logical_writes);
+	fprintf(stdout,"Physical reads: \t%ld\n",PFStatistics.physical_reads);
+	fprintf(stdout,"Physical writes: \t%ld\n",PFStatistics.physical_writes);
+	fprintf(stdout,"Page Hits: \t%ld\n",PFStatistics.page_hits);
+	fprintf(stdout,"Page Miss: \t%ld\n",PFStatistics.page_misses);
+	fprintf(stdout,"Page Accessed: \t%ld\n",PFStatistics.pages_accessed);
+}
+
+void PF_ResetStats()
+/*
+SPECIFICATIONS:
+	Resets all PF Statistics to zero
+AUTHOR:
+	Ved
+RETURN VALUE:
+	none
+GLOBAL VARIABLES MODIFIED:
+	PFStatistics
+*/
+{
+	memset(&PFStatistics, 0, sizeof(PFstats));
+	PFbufResetStats();
+}
+
 /* error messages */
 static char *PFerrormsg[]={
 "No error",
@@ -721,7 +905,8 @@ static char *PFerrormsg[]={
 "page already unfixed",
 "new page to be allocated already in buffer",
 "hash table entry not found",
-"page already in hash table"
+"page already in hash table",
+"invalid buffer size"
 };
 
 void PF_PrintError(s)

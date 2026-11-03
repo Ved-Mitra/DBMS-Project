@@ -9,7 +9,10 @@ static int PFnumbpage = 0;	/* # of buffer pages in memory */
 static PFbpage *PFfirstbpage= NULL;	/* ptr to first buffer page, or NULL */
 static PFbpage *PFlastbpage = NULL;	/* ptr to last buffer page, or NULL */
 static PFbpage *PFfreebpage= NULL;	/* list of free buffer pages */
+static PFstats PFStatistics={0}; // Statistics struct variable for Physical and Logical I/O
+int PF_bufSize=PF_MAX_BUFS;
 
+extern int PF_GetStrategy(); // function in pf.c to get strategy for that fd
 extern char *malloc();
 
 static void PFbufInsertFree(bpage)
@@ -90,10 +93,49 @@ GLOBAL VARIABLES MODIFIED:
 
 }
 
+int PFbufMarkDirty(fd,pagenum)
+int fd; // file descriptor
+int pagenum; // page number
+/*
+SPECIFICATIONS:
+	Marks a buffer page as dirty
+AUTHOR:
+	Ved
+RETURN VALUE:
+	integer
+GLOBAL VERIABLES MODIFIED:
+	PFbpage
+*/
+{
+	PFbpage *bpage;
+	/* Find page in hash table */
+	if ((bpage = PFhashFind(fd, pagenum)) == NULL) {
+		PFerrno = PFE_PAGENOTINBUF;
+		return(PFerrno);
+	}
 
-static PFbufInternalAlloc(bpage,writefcn)
+	/* Page must be pinned/fixed in buffer to be safely
+	updated */
+	if (!bpage->fixed) {
+		PFerrno = PFE_PAGEUNFIXED;
+		return(PFerrno);
+	}
+
+	/* Mark dirty */
+	bpage->dirty = TRUE;
+
+	/* Increment logical write statistics counter for
+	Objective 1 */
+	PFStatistics.logical_writes++;
+
+	return(PFE_OK);
+}
+
+
+static PFbufInternalAlloc(bpage,writefcn,strategy)
 PFbpage **bpage;	/* pointer to pointer to buffer bpage to be allocated*/
 int (*writefcn)();
+int strategy; // strategy LRU or MRU
 /****************************************************************************
 SPECIFICATIONS:
 	Allocate a buffer page and set *bpage to point to it. *bpage
@@ -107,7 +149,7 @@ ALGORITHM:
 	If free list is empty, and there are less than PF_MAX_BUFS 
 	number of pages allocated, then malloc() one.
 	Otherwise, choose a victim to write out, and then use that
-	page as the page to be used.
+	page as the page to be used. Victim is chosen based on selected strategy.
 	If a victim cannot be chosen (because all the pages are fixed),
 	then return error.
 
@@ -126,60 +168,56 @@ GLOBAL VARIABLES MODIFIED:
 PFbpage *tbpage;	/* temporary pointer to buffer page */
 int error;		/* error value returned*/
 
-	/* Set *bpage to the buffer page to be returned */
-	if (PFfreebpage != NULL){
-		/* Free list not empty, use the one from the free list. */
+	if (PFfreebpage != NULL) {
 		*bpage = PFfreebpage;
 		PFfreebpage = (*bpage)->nextpage;
 	}
-	else if (PFnumbpage < PF_MAX_BUFS){
-		/* We have not reached max buffer limit, so
-		malloc() a new one */
-		if ((*bpage=(PFbpage *)malloc(sizeof(PFbpage)))==NULL){
-			/* no mem */
+	else if (PFnumbpage < PF_bufSize) {
+		if ((*bpage = (PFbpage *)malloc(sizeof(PFbpage))) ==NULL){
 			*bpage = NULL;
 			PFerrno = PFE_NOMEM;
 			return(PFerrno);
 		}
-		/* increment # of pages allocated */
 		PFnumbpage++;
 	}
 	else {
-		/* we have reached max buffer limit */
-		/* choose a victim from the buffer*/
-
-		*bpage = NULL;		/* set initial return value */
-
-		for (tbpage=PFlastbpage;tbpage!=NULL;tbpage=tbpage->prevpage){
-			if (!tbpage->fixed)
-				/* found a page that can be swapped out */
-				break;
+		/* Buffer full: choose victim based on strategy */
+		*bpage = NULL;
+		if (strategy == PF_STRAT_MRU) {
+			/* MRU: Search from HEAD forward for first unfixed page */
+			for (tbpage = PFfirstbpage; tbpage != NULL; tbpage = tbpage->nextpage) {
+				if (!tbpage->fixed) break;
+			}
+		} else {
+			/* LRU: Search from TAIL backward for first	unfixed page */
+			for (tbpage = PFlastbpage; tbpage != NULL; tbpage= tbpage->prevpage) {
+				if (!tbpage->fixed) break;
+			}
 		}
 
-		if (tbpage == NULL){
-			/* couldn't find a free page */
+		if (tbpage == NULL) {
 			PFerrno = PFE_NOBUF;
 			return(PFerrno);
 		}
 
-		/* write out the dirty page */
-		if (tbpage->dirty&&((error=(*writefcn)(tbpage->fd,
-				tbpage->page,&tbpage->fpage))!= PFE_OK))
-			return(error);
+		/* Write out dirty page */
+		if (tbpage->dirty) {
+			PFStatistics.physical_writes++;
+			if ((error = (*writefcn)(tbpage->fd, tbpage->page,&tbpage->fpage)) != PFE_OK)
+				return(error);
+		}
 		tbpage->dirty = FALSE;
 
-		/* unlink from hash table */
-		if ((error=PFhashDelete(tbpage->fd,tbpage->page))!= PFE_OK)
+		/* Unlink from hash table */
+		if ((error = PFhashDelete(tbpage->fd, tbpage->page))!= PFE_OK)
 			return(error);
-		
-		/* unlink from buffer list */
+
+		/* Unlink from buffer list */
 		PFbufUnlink(tbpage);
-
 		*bpage = tbpage;
-
 	}
 
-	/* Link the page as the head of the used list */
+	/* Link newly used page at the head */
 	PFbufLinkHead(*bpage);
 	return(PFE_OK);
 }
@@ -222,17 +260,19 @@ GLOBAL VARIABLES MODIFIED:
 {
 PFbpage *bpage;	/* pointer to buffer */
 int error;
+int strategy=PF_GetStrategy(fd);
+	PFStatistics.logical_reads++; // increase logical reads
+	PFStatistics.pages_accessed++; // increase pages accessed
 
 	if ((bpage=PFhashFind(fd,pagenum)) == NULL){
 		/* page not in buffer. */
-		
+		PFStatistics.page_misses++; //increase page miss
 		/* allocate an empty page */
-		if ((error=PFbufInternalAlloc(&bpage,writefcn))!= PFE_OK){
+		if ((error=PFbufInternalAlloc(&bpage,writefcn,strategy))!= PFE_OK){
 			/* error */
 			*fpage = NULL;
 			return(error);
 		}
-		
 		/* read the page */
 		if ((error=(*readfcn)(fd,pagenum,&bpage->fpage))!= PFE_OK){
 			/* error reading the page. put buffer back into 
@@ -242,6 +282,7 @@ int error;
 			*fpage = NULL;
 			return(error);
 		}
+		PFStatistics.physical_reads++; //increase Physical read count
 
 		/* insert new page into hash table */
 		if ((error=PFhashInsert(fd,pagenum,bpage))!=PFE_OK){
@@ -257,12 +298,16 @@ int error;
 		bpage->page = pagenum;
 		bpage->dirty = FALSE;
 	}
-	else if (bpage->fixed){
-		/* page already in memory, and is fixed, so we can't
-		get it again. */
-		*fpage = &bpage->fpage;
-		PFerrno = PFE_PAGEFIXED;
-		return(PFerrno);
+	else{
+		PFStatistics.page_hits++; // page hit
+
+		if (bpage->fixed){
+			/* page already in memory, and is fixed, so we can't
+			get it again. */
+			*fpage = &bpage->fpage;
+			PFerrno = PFE_PAGEFIXED;
+			return(PFerrno);
+		}
 	}
 
 	/* Fix the page in the buffer then return*/
@@ -303,9 +348,13 @@ PFbpage *bpage;
 		return(PFerrno);
 	}
 
-	if (dirty)
+	if (dirty){
 		/* mark this page dirty */
+		if(!bpage->dirty){
+			PFStatistics.logical_writes++;
+		}
 		bpage->dirty = TRUE;
+	}
 	
 	/* unfix the page */
 	bpage->fixed = FALSE;
@@ -339,16 +388,17 @@ RETURN VALUE:
 {
 PFbpage *bpage;
 int error;
+int strategy=PF_GetStrategy(fd);
 
 	*fpage = NULL;	/* initial value of fpage */
-
+	PFStatistics.pages_accessed++;
 	if ((bpage=PFhashFind(fd,pagenum))!= NULL){
 		/* page already in buffer*/
 		PFerrno = PFE_PAGEINBUF;
 		return(PFerrno);
 	}
 
-	if ((error=PFbufInternalAlloc(&bpage,writefcn))!= PFE_OK)
+	if ((error=PFbufInternalAlloc(&bpage,writefcn,strategy))!= PFE_OK)
 		/* can't get any buffer */
 		return(error);
 	
@@ -405,12 +455,14 @@ int error;		/* error code */
 				return(PFerrno);
 			}
 
-			/* write out dirty page */
-			if (bpage->dirty&&((error=(*writefcn)(fd,bpage->page,
-					&bpage->fpage))!= PFE_OK))
-				/* error writing file */
-				return(error);
-			bpage->dirty = FALSE;
+			// write out dirty page and increase counter
+			if(bpage->dirty){
+				PFStatistics.physical_writes++;
+				if((error=(*writefcn)(fd,bpage->page,&bpage->fpage))!=PFE_OK){
+					return (error);
+				}
+				bpage->dirty=FALSE;
+			}
 
 			/* get rid of it from the hash table */
 			if ((error=PFhashDelete(fd,bpage->page))!= PFE_OK){
@@ -493,4 +545,41 @@ PFbpage *bpage;
 				bpage->fd,bpage->page,(int)bpage->fixed,
 				(int)bpage->dirty,(int)&bpage->fpage);
 	}
+}
+
+
+PFstats PFbufGetStats()
+/*
+SPECIFICATIONS:
+	PF Statistics getter functions
+AUTHOR:
+	Ved
+RETURN VALUE:
+	none
+GLOBAL VARIABLES MODIFIED:
+	PFStatitics
+*/
+{
+	return PFStatistics;
+}
+
+void PFbufResetStats()
+/*
+SPECIFICATIONS:
+	PF Statistics reset functions
+AUTHOR:
+	Ved
+RETURN VALUE:
+	none
+GLOBAL VARIABLES MODIFIED:
+	PFStatitics
+*/
+{
+	PFStatistics.logical_reads=0;
+	PFStatistics.logical_writes=0;
+	PFStatistics.physical_reads=0;
+	PFStatistics.physical_writes=0;
+	PFStatistics.page_hits=0;
+	PFStatistics.page_misses=0;
+	PFStatistics.pages_accessed=0;
 }
