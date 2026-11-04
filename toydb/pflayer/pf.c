@@ -87,6 +87,24 @@ RETURN VALUE:
 	return PFftab[fd].strategy;
 }
 
+int PF_GetNumPages(fd)
+int fd;
+/*
+SPECIFICATIONS:
+	Returns the total number of pages in the file
+AUTHOR:
+	Ved
+RETURN VALUE:
+	Number of pages if valid, -1 if error
+*/
+{
+	if (PFinvalidFd(fd)){
+		PFerrno = PFE_FD;
+		return(-1);
+	}
+	return PFftab[fd].hdr.numpages;
+}
+
 static PFftabFindFree()
 /****************************************************************************
 SPECIFICATIONS:

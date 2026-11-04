@@ -1,4 +1,7 @@
 /* pf.h: externs and error codes for Paged File Interface*/
+#ifndef PF_H
+#define PF_H
+
 #ifndef TRUE
 #define TRUE 1		
 #endif
@@ -58,7 +61,10 @@ typedef struct PFstats{
 // Page replacement algorithm policy methods
 int  PF_OpenFileWithStrategy(char *fname, int strategy);
 int  PF_MarkDirty(int fd, int pagenum);
-int PF_SetBufferSize(int size);
+int  PF_SetBufferSize(int size);
+int  PF_GetNumPages(int fd);
 void PF_GetStats(PFstats *stats);
 void PF_PrintStats(void);
 void PF_ResetStats(void);
+
+#endif
