@@ -1,8 +1,9 @@
 # ToyDB - Database Management System
 
-ToyDB is a simplified educational relational database management system comprising two fundamental lower DBMS layers:
-1. **Paged File (PF) Layer**: Provides abstracted storage of fixed-size (4096-byte) pages on disk and handles buffer pool caching and page allocation.
-2. **Access Method (AM) Layer**: Implements a B+ tree index structure on top of the PF layer for indexing and range searches.
+ToyDB is a simplified educational relational database management system comprising the fundamental lower DBMS layers:
+1. **Paged File (PF) Layer**: Provides abstracted storage of fixed-size (4096-byte) pages on disk and handles buffer pool caching (LRU/MRU), dirty page tracking, and page allocation.
+2. **Slotted Page (Record) Layer**: Manages variable-length record storage, insertion, deletion, compaction, and sequential scanning on top of the PF layer.
+3. **Access Method (AM) Layer**: Implements a B+ tree index structure on top of the PF layer for indexing and range searches.
 
 ---
 
@@ -13,8 +14,10 @@ ToyDB is a simplified educational relational database management system comprisi
 ├── Assignment.pdf          # Assignment requirements & specifications
 ├── TODO.md                 # Master task list and implementation roadmap
 ├── data/                   # Academic datasets (student.txt, courses.txt, etc.)
+├── graph/                  # Benchmark scripts, CSV data, and generated visualization plots
 └── toydb/
     ├── pflayer/            # Paged File Layer (buf.c, pf.c, hash.c, pf.h, pftypes.h)
+    ├── slotted/            # Slotted Page Record Layer (slotted.c, static_record.c, etc.)
     └── amlayer/            # Access Method B+ Tree Layer (am.c, amfns.c, amscan.c, etc.)
 ```
 
@@ -67,7 +70,22 @@ make testpf
 
 ---
 
-### 2. Access Method (AM) Layer Tests (B+ Tree)
+### 2. Slotted Page (Record) Layer Tests (Objective 2)
+
+The slotted page layer implements variable-length record management on top of the PF layer:
+- **`testslotted`**: Verifies variable-length insertion, lookup by RID, deletion, slot directory reuse, in-place compaction, and sequential full-table scans.
+- **`evaluatespace`**: Evaluates space utilization across 17,813 student records, comparing slotted pages against static fixed-length storage across different slot sizes (110B, 130B, 150B, 200B, 250B, 500B).
+
+```bash
+cd toydb/slotted
+make
+./testslotted
+./evaluatespace
+```
+
+---
+
+### 3. Access Method (AM) Layer Tests (B+ Tree)
 
 The AM layer tests verify B+ tree creation, key-pointer insertions, splits, deletions, and index scans.
 

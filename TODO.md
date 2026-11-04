@@ -87,15 +87,14 @@ The assignment requires extending and evaluating **toyDB**, a simplified DBMS co
 - **`experiments/plot_buffer.py`**: Python script using `matplotlib` to parse benchmark results and plot graphs (X-axis = Read/Write mixture, Y-axis = Logical/Physical I/O and Hit/Miss counts).
 
 ### Task Checklist
-- [ ] Add strategy defines and `PFstats` struct to `pftypes.h` and `pf.h`.
-- [ ] Implement configurable buffer pool size in `buf.c` and `pf.c`.
-- [ ] Implement LRU and MRU victim selection in `buf.c`.
-- [ ] Implement `PF_OpenFileWithStrategy` in `pf.c` and store strategy in file table.
-- [ ] Implement `PF_MarkDirty` in `pf.c` and `PFbufMarkDirty` in `buf.c`.
-- [ ] Instrument logical I/O and physical I/O counters in `buf.c` and `pf.c`.
-- [ ] Add `test_buffer.c` to test LRU/MRU, buffer sizing, and dirty writes.
-- [ ] Build `benchmark_buffer.c` to evaluate read/write mixtures.
-- [ ] Write `plot_buffer.py` to generate evaluation graphs.
+- [x] Add strategy defines and `PFstats` struct to `pftypes.h` and `pf.h`.
+- [x] Implement configurable buffer pool size in `buf.c` and `pf.c`.
+- [x] Implement LRU and MRU victim selection in `buf.c`.
+- [x] Implement `PF_OpenFileWithStrategy` in `pf.c` and store strategy in file table.
+- [x] Implement `PF_MarkDirty` in `pf.c` and `PFbufMarkDirty` in `buf.c`.
+- [x] Instrument logical I/O and physical I/O counters in `buf.c` and `pf.c`.
+- [x] Add `testbuffer.c` to test LRU/MRU, buffer sizing, dirty writes, and query mixtures.
+- [x] Write `graph/plot_buffer.py` to generate evaluation graphs.
 
 ---
 
@@ -129,45 +128,23 @@ The assignment requires extending and evaluating **toyDB**, a simplified DBMS co
 +---------------------------------------------------------------+
 ```
 
-### Files to Modify
-- **`toydb/amlayer/testam.h`** *(optional)*: Ensure `recId` representation (`RID: (pageNum, slotNum)`) can be stored as an integer (`(pageNum << 16) | (slotNum & 0xFFFF)`) for seamless integration with B+ tree indexing in Objective 3.
-
-### Files to Add
-- **`toydb/slotted/slotted.h`**:
-  - Structures: `Slot`, `SlottedPageHeader`, `RID`, and `SlottedScanDesc`.
-  - API declarations:
-    ```c
-    int  Slotted_CreateFile(char *fname);
-    int  Slotted_OpenFile(char *fname);
-    int  Slotted_CloseFile(int fd);
-    int  Slotted_InsertRecord(int fd, char *record, int recLen, RID *rid);
-    int  Slotted_DeleteRecord(int fd, RID rid);
-    int  Slotted_GetRecord(int fd, RID rid, char *buf, int *recLen);
-    int  Slotted_OpenScan(int fd, SlottedScanDesc *scan);
-    int  Slotted_GetNextRecord(SlottedScanDesc *scan, RID *rid, char *buf, int *recLen);
-    int  Slotted_CloseScan(SlottedScanDesc *scan);
-    void Slotted_GetSpaceStats(int fd, long *usedBytes, long *totalPageBytes, double *utilization);
-    ```
-- **`toydb/slotted/slotted.c`**:
-  - Implements slotted-page operations, page initialization, slot allocation/reuse, space compaction after deletions, and sequential scanning across pages.
-- **`toydb/slotted/static_record.h` & `toydb/slotted/static_record.c`**:
-  - Implements static (fixed-length) record storage on top of PF layer using fixed `MAX_RECORD_LEN` slots per page for baseline comparison.
-- **`toydb/slotted/load_student.c`**:
-  - Reads `data/student.txt`, parses semicolon-separated fields, and populates both slotted-page and static-record files.
-- **`toydb/slotted/test_slotted.c`**:
-  - Unit tests verifying insertion, deletion, slot reuse, and full file scan on student data.
-- **`experiments/evaluate_space.c`**:
-  - Benchmark comparing slotted-page vs. static record management across various maximum record lengths, generating a comparative table of storage metrics.
+### Files Added
+- **`toydb/slotted/slotted.h`**: Data structures (`RID`, `SlottedScanDesc`, `Slot`, `SlottedPageHeader`) and public API.
+- **`toydb/slotted/slotted.c`**: Record insertion, deletion, slot directory reuse, in-place compaction, and sequential scanning.
+- **`toydb/slotted/staticrecord.h` & `toydb/slotted/staticrecord.c`**: Baseline fixed-length record manager.
+- **`toydb/slotted/testslotted.c`**: Unit and integration tests for CRUD and full scan on `student.txt`.
+- **`toydb/slotted/evaluatespace.c`**: Evaluates space utilization across 17,813 student records for slotted vs. static sizes.
+- **`graph/plot_space.py`**: Visualizes space utilization and internal fragmentation.
 
 ### Task Checklist
-- [ ] Define `Slot`, `SlottedPageHeader`, and `RID` in `toydb/slotted/slotted.h`.
-- [ ] Implement page formatting and record insertion in `toydb/slotted/slotted.c`.
-- [ ] Implement record deletion and space defragmentation/compaction in `toydb/slotted/slotted.c`.
-- [ ] Implement sequential scan in `toydb/slotted/slotted.c`.
-- [ ] Implement fixed-length record manager in `toydb/slotted/static_record.c`.
-- [ ] Write student data parser in `toydb/slotted/load_student.c`.
-- [ ] Write unit tests in `toydb/slotted/test_slotted.c`.
-- [ ] Implement `evaluate_space.c` to generate the comparison table.
+- [x] Define `Slot`, `SlottedPageHeader`, and `RID` in `toydb/slotted/slotted.h`.
+- [x] Implement page formatting and record insertion in `toydb/slotted/slotted.c`.
+- [x] Implement record deletion and space defragmentation/compaction in `toydb/slotted/slotted.c`.
+- [x] Implement sequential scan in `toydb/slotted/slotted.c`.
+- [x] Implement fixed-length record manager in `toydb/slotted/staticrecord.c`.
+- [x] Write unit tests in `toydb/slotted/testslotted.c`.
+- [x] Implement `evaluatespace.c` to generate the comparison table.
+- [x] Plot comparison chart in `graph/plot_space.py`.
 
 ---
 

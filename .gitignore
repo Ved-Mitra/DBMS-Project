@@ -18,14 +18,18 @@ test2
 test3
 test_buffer
 test_slotted
+testslotted
 benchmark_buffer
 evaluate_space
+evaluatespace
 evaluate_indexing
 
 # ToyDB Generated Database & Index Files
 file1
 file2
 test_buffer_db*
+test_slotted_db*
+testslotted_db*
 testrel*
 *.0
 *.1
