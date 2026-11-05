@@ -263,14 +263,16 @@ static void run_benchmark() {
     int strategies[] = {PF_STRAT_LRU, PF_STRAT_MRU};
     const char *strat_names[] = {"LRU", "MRU"};
 
+    /* CSV export commented out to prevent creating/modifying CSV files on execution
     FILE *csv = fopen(CSV_PATH, "w");
     if (!csv) {
-        /* Fallback if relative path fails */
         csv = fopen("buffer_stats.csv", "w");
     }
     if (csv) {
         fprintf(csv, "strategy,write_pct,read_pct,logical_reads,logical_writes,physical_reads,physical_writes,page_hits,page_misses,pages_accessed,hit_rate_pct\n");
     }
+    */
+    FILE *csv = NULL;
 
     printf("        RUNNING READ/WRITE QUERY MIXTURE BENCHMARK                    \n");
     printf("  (Pages: %d, Buffer Size: %d, Queries per mixture: %d)               \n",BENCH_NUM_PAGES, BENCH_BUFFER_SIZE, BENCH_NUM_QUERIES);

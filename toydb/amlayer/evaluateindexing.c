@@ -487,7 +487,8 @@ int main() {
            results[2].pointQueryAvgUs);
     printf("     throughput due to compact, contiguous leaf layout.\n\n");
 
-    // Export CSV for Graph Plotting
+    /*
+    // Export CSV for Graph Plotting (commented out to avoid modifying CSV on execution)
     FILE *csv = fopen(CSV_OUTPUT_PATH, "w");
     if (csv) {
         fprintf(csv, "Method,BuildTimeMs,IndexPages,IndexSizeKB,LogicalReads,LogicalWrites,PhysicalReads,PhysicalWrites,TotalIO,CacheHitRatio,PointQueryTimeMs,PointQueryAvgUs,PointQueryReads,RangeScanTimeMs,RangeScanAvgMs,RangeScanReads\n");
@@ -515,6 +516,7 @@ int main() {
     } else {
         fprintf(stderr, "Warning: Could not open %s for writing\n", CSV_OUTPUT_PATH);
     }
+    */
 
     free(sampledRollNos);
     free(rangeStartRollNos);

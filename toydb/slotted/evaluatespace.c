@@ -29,11 +29,14 @@ int main() {
         return 1;
     }
 
+    /* CSV export commented out to prevent creating/modifying CSV files on execution
     FILE *csv = fopen(CSV_OUT, "w");
     if (!csv) csv = fopen(CSV_OUT_FALLBACK, "w");
     if (csv) {
         fprintf(csv, "Strategy,SlotSize,Records,Pages,TotalSizeKB,ActualDataKB,OverheadKB,UtilizationPct\n");
     }
+    */
+    FILE *csv = NULL;
 
     printf("RECORD STORAGE SPACE UTILIZATION EVALUATION\n");
 
