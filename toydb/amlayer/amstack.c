@@ -2,7 +2,7 @@
 # include "am.h"
 # include "pf.h"
 
-# define AM_MAXSTACK 50
+# define AM_MAXSTACK 256
 
 struct
     {
@@ -17,9 +17,12 @@ int pageNum;
 int offset;
 
 {
-AM_topofStackPtr++;
-AM_Stack[AM_topofStackPtr].pageNumber  = pageNum;
-AM_Stack[AM_topofStackPtr].offset  = offset;
+if (AM_topofStackPtr < AM_MAXSTACK - 1)
+{
+    AM_topofStackPtr++;
+    AM_Stack[AM_topofStackPtr].pageNumber  = pageNum;
+    AM_Stack[AM_topofStackPtr].offset  = offset;
+}
 }
 
 AM_PopStack()

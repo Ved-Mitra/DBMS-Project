@@ -27,6 +27,7 @@ typedef struct RID {
 #define RID_TO_INT(rid)       (((rid).pageNum << 16) | ((rid).slotNum & 0xFFFF))
 #define INT_TO_PAGENUM(val)   ((val) >> 16)
 #define INT_TO_SLOTNUM(val)   ((val) & 0xFFFF)
+#define INT_TO_RID(val)       ((RID){ INT_TO_PAGENUM(val), INT_TO_SLOTNUM(val) })
 
 // Scan Descriptor: Iterator state for sequential scanning across records
 typedef struct SlottedScanDesc {

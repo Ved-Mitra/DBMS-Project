@@ -1,3 +1,6 @@
+#ifndef AM_H
+#define AM_H
+
 typedef struct am_leafheader
 	{
 		char pageType;
@@ -22,8 +25,7 @@ typedef struct am_intheader
 extern int AM_RootPageNum; /* The page number of the root */
 extern int AM_LeftPageNum; /* The page Number of the leftmost leaf */
 extern int AM_Errno; /* last error in AM layer */
-extern char *calloc();
-extern char *malloc();
+#include <stdlib.h>
 
 # define AM_Check if (errVal != PFE_OK) {AM_Errno = AME_PF; return(AME_PF) ;}
 # define AM_si sizeof(int)
@@ -66,3 +68,24 @@ extern char *malloc();
 # define AME_INVALIDATTRTYPE -9
 # define AME_FD -10
 # define AME_INVALIDVALUE -11
+
+// AM Function Prototypes 
+int AM_CreateIndex(char *fileName, int indexNo, char attrType, int attrLength);
+int AM_DestroyIndex(char *fileName, int indexNo);
+int AM_InsertEntry(int fileDesc, char attrType, int attrLength, char *value, int recId);
+int AM_DeleteEntry(int fileDesc, char attrType, int attrLength, char *value, int recId);
+int AM_OpenIndexScan(int fileDesc, char attrType, int attrLength, int op, char *value);
+int AM_FindNextEntry(int scanDesc);
+int AM_CloseIndexScan(int scanDesc);
+void AM_PrintError(char *s);
+
+/* Bulk-Loading Entry Structure and Interface */
+typedef struct AM_BulkEntry {
+    char key[AM_MAXATTRLENGTH];
+    int recId;
+} AM_BulkEntry;
+
+int AM_BulkLoad(char *fileName, int indexNo, char attrType, int attrLength, int fillFactor, int numEntries, AM_BulkEntry *entries);
+
+#endif /* AM_H */
+

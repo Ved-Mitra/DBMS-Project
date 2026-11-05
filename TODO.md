@@ -186,7 +186,7 @@ The assignment requires extending and evaluating **toyDB**, a simplified DBMS co
     - Pushes boundary keys to parent internal node builders.
     - Recursively creates parent internal levels bottom-up.
     - Sets `AM_RootPageNum` and `AM_LeftPageNum`.
-- **`experiments/evaluate_indexing.c`**:
+- **`toydb/amlayer/evaluateindexing.c`**:
   - Driver program executing all three indexing methods on `data/student.txt`:
     1. Single-operation index from existing file.
     2. Incremental inserts into empty file + index.
@@ -196,13 +196,15 @@ The assignment requires extending and evaluating **toyDB**, a simplified DBMS co
   - Utility script to sort student records by `roll-no` to prepare input for bulk loading.
 
 ### Task Checklist
-- [ ] Declare `AM_BulkLoad` in `toydb/amlayer/am.h`.
-- [ ] Implement bottom-up bulk loader in `toydb/amlayer/ambulk.c`.
-- [ ] Implement single-operation index builder from existing file.
-- [ ] Implement incremental index builder for empty file.
-- [ ] Write sorting script for student keys (`sort_students.py`).
-- [ ] Implement `evaluate_indexing.c` to benchmark completion time and page I/O.
-- [ ] Verify query search correctness on all 3 generated B+ tree indexes.
+- [x] Declare `AM_BulkEntry` and `AM_BulkLoad` in `toydb/amlayer/am.h`.
+- [x] Implement bottom-up bulk loader in `toydb/amlayer/ambulk.c` (sequential leaf packing, separator promotion, Page 0 root).
+- [x] Fix historic B+ tree scan stack overflow bug in `toydb/amlayer/amstack.c` and `amscan.c`.
+- [x] Implement single-operation batch index builder from existing slotted student file.
+- [x] Implement incremental index builder for empty slotted data and index files.
+- [x] Implement unit tests in `toydb/amlayer/testbulk.c`.
+- [x] Implement `toydb/amlayer/evaluateindexing.c` to benchmark completion time, physical/logical I/O, point queries, and range scans.
+- [x] Verify query search correctness and 100% record match on all 3 generated B+ tree indexes.
+- [x] Write `graph/plot_indexing.py` and generate `graph/indexing_performance.png`.
 
 ---
 
@@ -223,5 +225,5 @@ Per the assignment submission guidelines:
 | :--- | :--- | :--- | :--- |
 | **Obj 1: Buffer Management** | `toydb/pflayer/pftypes.h`<br>`toydb/pflayer/pf.h`<br>`toydb/pflayer/buf.c`<br>`toydb/pflayer/pf.c`<br>`toydb/pflayer/Makefile` | `toydb/pflayer/test_buffer.c`<br>`experiments/benchmark_buffer.c`<br>`experiments/plot_buffer.py` | Configurable buffer, LRU & MRU eviction, `PF_MarkDirty`, I/O stats, and plotted graphs |
 | **Obj 2: Slotted Pages** | `toydb/amlayer/testam.h` *(optional)* | `toydb/slotted/slotted.h`<br>`toydb/slotted/slotted.c`<br>`toydb/slotted/static_record.h`<br>`toydb/slotted/static_record.c`<br>`toydb/slotted/load_student.c`<br>`toydb/slotted/test_slotted.c`<br>`experiments/evaluate_space.c` | Variable-length slotted page (insert, delete, scan), student data manager, and space utilization comparison table |
-| **Obj 3: B+ Tree Bulk Loading** | `toydb/amlayer/am.h`<br>`toydb/amlayer/amfns.c`<br>`toydb/amlayer/makefile` | `toydb/amlayer/ambulk.c`<br>`experiments/evaluate_indexing.c`<br>`experiments/sort_students.py` | Bottom-up bulk loading implementation and 3-way performance comparison table |
+| **Obj 3: B+ Tree Bulk Loading** | `toydb/amlayer/am.h`<br>`toydb/amlayer/amfns.c`<br>`toydb/amlayer/makefile` | `toydb/amlayer/ambulk.c`<br>`toydb/amlayer/testbulk.c`<br>`toydb/amlayer/evaluateindexing.c` | Bottom-up bulk loading implementation and 3-way performance comparison table |
 | **System & Setup** | None | `config.ini`<br>`Makefile`<br>`run_experiments.sh`<br>`README.md` | Configuration file, automated execution script, and submission package |

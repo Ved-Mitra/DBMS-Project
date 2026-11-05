@@ -32,9 +32,24 @@
 
 
 /* page size */
-#define PF_PAGE_SIZE	1020
+#define PF_PAGE_SIZE	4096
 
 /* externs from the PF layer */
 extern int PFerrno;		/* error number of last error */
 extern void PF_Init();
 extern void PF_PrintError();
+
+int PF_CreateFile(char *fname);
+int PF_DestroyFile(char *fname);
+int PF_OpenFile(char *fname);
+int PF_OpenFileWithStrategy(char *fname, int strategy);
+int PF_CloseFile(int fd);
+int PF_GetFirstPage(int fd, int *pagenum, char **pagebuf);
+int PF_GetNextPage(int fd, int *pagenum, char **pagebuf);
+int PF_GetThisPage(int fd, int pagenum, char **pagebuf);
+int PF_AllocPage(int fd, int *pagenum, char **pagebuf);
+int PF_DisposePage(int fd, int pagenum);
+int PF_UnfixPage(int fd, int pagenum, int dirty);
+int PF_MarkDirty(int fd, int pagenum);
+int PF_GetNumPages(int fd);
+

@@ -3,6 +3,8 @@ SRC= buf.c hash.c pf.c
 OBJ= buf.o hash.o pf.o
 HDR = pftypes.h pf.h 
 
+all: pflayer.o tests
+
 pflayer.o: $(OBJ)
 	ld -r -o pflayer.o $(OBJ)
 
@@ -29,4 +31,7 @@ lint:
 	lint $(SRC)
 
 install: pflayer.o 
+
+clean:
+	rm -f *.o testpf testhash testbuffer file1 file2 test_buffer_db* a.out
 

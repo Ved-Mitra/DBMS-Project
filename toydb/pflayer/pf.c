@@ -204,6 +204,38 @@ int error;
 }
 
 
+int PF_defaultStrategy = PF_STRAT_LRU;
+
+void PF_LoadConfig(path)
+const char *path;
+{
+	FILE *fp = NULL;
+	if (path != NULL) {
+		fp = fopen(path, "r");
+	}
+	if (!fp) fp = fopen("config.ini", "r");
+	if (!fp) fp = fopen("../config.ini", "r");
+	if (!fp) fp = fopen("../../config.ini", "r");
+	if (!fp) return;
+
+	char line[256];
+	while (fgets(line, sizeof(line), fp)) {
+		char key[128], val[128];
+		if (sscanf(line, " %127[^= \t] = %127s", key, val) == 2) {
+			if (strcmp(key, "buffer_size") == 0) {
+				int sz = atoi(val);
+				if (sz > 0) PF_SetBufferSize(sz);
+			} else if (strcmp(key, "default_strategy") == 0) {
+				int st = atoi(val);
+				if (st == PF_STRAT_LRU || st == PF_STRAT_MRU) {
+					PF_defaultStrategy = st;
+				}
+			}
+		}
+	}
+	fclose(fp);
+}
+
 /************************* Interface Routines ****************************/
 
 void PF_Init()
@@ -228,6 +260,8 @@ int i;
 	for (i=0; i < PF_FTAB_SIZE; i++){
 		PFftab[i].fname = NULL;
 	}
+
+	PF_LoadConfig(NULL);
 }
 
 PF_CreateFile(fname)
@@ -372,7 +406,7 @@ int fd; /* file descriptor */
 		return(PFerrno);
 	}
 
-	PFftab[fd].strategy=PF_STRAT_LRU;
+	PFftab[fd].strategy=PF_defaultStrategy;
 	return(fd);
 }
 

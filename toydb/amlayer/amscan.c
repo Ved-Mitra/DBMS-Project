@@ -96,6 +96,7 @@ if (value == NULL)
 /* search for the pagenumber and index of value */
 status = AM_Search(fileDesc,attrType,attrLength,value,&pageNum,&pageBuf,&index);
 searchpageNum = pageNum;
+AM_EmptyStack();
 /* check for errors */
 if (status < 0) 
   { AM_scanTable[scanDesc].status = FREE;
@@ -494,10 +495,17 @@ int errVal;
 
 errVal = PF_GetFirstPage(fileDesc,&pageNum,&pageBuf);
 AM_Check;
-if (*pageBuf == 'l')
-  AM_LeftPageNum = pageNum;
-else
-  AM_LeftPageNum = 2;
+while (*pageBuf == 'i')
+{
+  int nextP;
+  bcopy(pageBuf + AM_sint, (char *)&nextP, AM_si);
+  errVal = PF_UnfixPage(fileDesc, pageNum, FALSE);
+  AM_Check;
+  pageNum = nextP;
+  errVal = PF_GetThisPage(fileDesc, pageNum, &pageBuf);
+  AM_Check;
+}
+AM_LeftPageNum = pageNum;
 errVal = PF_UnfixPage(fileDesc,pageNum,FALSE);
 AM_Check;
 return(AM_LeftPageNum);

@@ -139,6 +139,39 @@ cc test3.c misc.c amlayer.o ../pflayer/pflayer.o -o test3
 
 ---
 
+### 4. Objective 3: B+ Tree Indexing & Bulk-Loading Evaluation
+
+Objective 3 evaluates three standard indexing strategies on `data/student.txt` using the `roll-no` field as the key:
+1. **Approach 1 (Batch / Static build)**: Starting with an existing populated slotted-page file (`student_slotted.db`), the B+ tree index is constructed in a single batch operation by sequentially scanning records and inserting entries via `AM_InsertEntry`.
+2. **Approach 2 (Incremental build)**: Starting with an empty file, both the slotted data file and the B+ tree index are constructed simultaneously through record-by-record inserts.
+3. **Approach 3 (Bottom-up Bulk-Loading)**: Pre-sorts student keys and constructs the B+ tree bottom-up:
+   - Packs leaf pages sequentially up to 90% fill factor and chains them via `nextLeafPage`.
+   - Promotes separator keys (the lowest key of each subsequent leaf) and child pointers to the parent level.
+   - Recursively/iteratively builds internal node levels bottom-up until a single root node is formed and placed at Page 0.
+
+#### Running the Unit Test for Bulk-Loading:
+```bash
+cd toydb/amlayer
+make testbulk
+./testbulk
+```
+
+#### Running the Comprehensive Indexing Benchmark:
+```bash
+cd toydb/amlayer
+make evaluateindexing
+./evaluateindexing
+```
+
+#### Generating the Evaluation Plot:
+```bash
+cd graph
+venv/bin/python3 plot_indexing.py
+```
+This generates `graph/indexing_performance.png` comparing construction time, physical/logical I/O operations, index footprint, and query latencies.
+
+---
+
 ## Important Notes & Troubleshooting
 
 1. **`unix error : File exists`**:

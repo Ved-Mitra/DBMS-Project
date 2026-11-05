@@ -59,6 +59,8 @@ typedef struct PFstats{
 }PFstats;
 
 // Page replacement algorithm policy methods
+extern int PF_defaultStrategy;
+void PF_LoadConfig(const char *path);
 int  PF_OpenFileWithStrategy(char *fname, int strategy);
 int  PF_MarkDirty(int fd, int pagenum);
 int  PF_SetBufferSize(int size);
