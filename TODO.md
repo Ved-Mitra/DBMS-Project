@@ -212,8 +212,7 @@ The assignment requires extending and evaluating **toyDB**, a simplified DBMS co
 
 Per the assignment submission guidelines:
 - **`config.ini`**: Tunable parameters (buffer size, default replacement strategy, static record size, fill factor) allowing configuration changes without modifying code.
-- **`Makefile`** (root level): Automates compiling `pflayer`, `amlayer`, `slotted`, and all benchmark executables with one command.
-- **`run_experiments.sh`**: Single script to run all tests, execute benchmarks for Objectives 1, 2, and 3, output tables, and plot graphs.
+- **`Makefile`** (root level): Standalone root makefile automating building, running all unit tests & benchmarks (`make test`), and cleaning all artifacts (`make clean`) with zero shell script dependencies.
 - **`README.md`**: Comprehensive documentation with code descriptions, build instructions, and execution commands.
 - **`rollno1-rollno2.tar.gz`**: Final archive for submission.
 
@@ -223,7 +222,7 @@ Per the assignment submission guidelines:
 
 | Objective | Files to Modify | Files to Add | Key Deliverable |
 | :--- | :--- | :--- | :--- |
-| **Obj 1: Buffer Management** | `toydb/pflayer/pftypes.h`<br>`toydb/pflayer/pf.h`<br>`toydb/pflayer/buf.c`<br>`toydb/pflayer/pf.c`<br>`toydb/pflayer/Makefile` | `toydb/pflayer/test_buffer.c`<br>`experiments/benchmark_buffer.c`<br>`experiments/plot_buffer.py` | Configurable buffer, LRU & MRU eviction, `PF_MarkDirty`, I/O stats, and plotted graphs |
-| **Obj 2: Slotted Pages** | `toydb/amlayer/testam.h` *(optional)* | `toydb/slotted/slotted.h`<br>`toydb/slotted/slotted.c`<br>`toydb/slotted/static_record.h`<br>`toydb/slotted/static_record.c`<br>`toydb/slotted/load_student.c`<br>`toydb/slotted/test_slotted.c`<br>`experiments/evaluate_space.c` | Variable-length slotted page (insert, delete, scan), student data manager, and space utilization comparison table |
-| **Obj 3: B+ Tree Bulk Loading** | `toydb/amlayer/am.h`<br>`toydb/amlayer/amfns.c`<br>`toydb/amlayer/makefile` | `toydb/amlayer/ambulk.c`<br>`toydb/amlayer/testbulk.c`<br>`toydb/amlayer/evaluateindexing.c` | Bottom-up bulk loading implementation and 3-way performance comparison table |
-| **System & Setup** | None | `config.ini`<br>`Makefile`<br>`run_experiments.sh`<br>`README.md` | Configuration file, automated execution script, and submission package |
+| **Obj 1: Buffer Management** | `toydb/pflayer/pftypes.h`<br>`toydb/pflayer/pf.h`<br>`toydb/pflayer/buf.c`<br>`toydb/pflayer/pf.c`<br>`toydb/pflayer/Makefile` | `toydb/pflayer/testbuffer.c`<br>`graph/plot_buffer.py` | Configurable buffer, LRU & MRU eviction, `PF_MarkDirty`, I/O stats, and plotted graphs |
+| **Obj 2: Slotted Pages** | `toydb/pflayer/pf.h`<br>`toydb/pflayer/pf.c` | `toydb/slotted/slotted.h`<br>`toydb/slotted/slotted.c`<br>`toydb/slotted/staticrecord.h`<br>`toydb/slotted/staticrecord.c`<br>`toydb/slotted/testslotted.c`<br>`toydb/slotted/evaluatespace.c`<br>`graph/plot_space.py` | Variable-length slotted page (insert, delete, scan), student data manager, and space utilization comparison table |
+| **Obj 3: B+ Tree Bulk Loading** | `toydb/amlayer/am.h`<br>`toydb/amlayer/amfns.c`<br>`toydb/amlayer/amscan.c`<br>`toydb/amlayer/amstack.c`<br>`toydb/amlayer/makefile` | `toydb/amlayer/ambulk.c`<br>`toydb/amlayer/testbulk.c`<br>`toydb/amlayer/evaluateindexing.c`<br>`graph/plot_indexing.py` | Bottom-up bulk loading implementation and 3-way performance comparison table |
+| **System & Setup** | None | `config.ini`<br>`Makefile`<br>`README.md` | Configuration file, standalone Makefile, and submission package |

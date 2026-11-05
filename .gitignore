@@ -75,4 +75,3 @@ env/
 #bash script
 start.sh
 delete.sh
-run_experiments.sh

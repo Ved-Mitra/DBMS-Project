@@ -11,29 +11,58 @@ ToyDB is a simplified educational relational database management system comprisi
 
 ```
 .
-├── Assignment.pdf          # Assignment requirements & specifications
-├── TODO.md                 # Master task list and implementation roadmap
 ├── data/                   # Academic datasets (student.txt, courses.txt, etc.)
-├── graph/                  # Benchmark scripts, CSV data, and generated visualization plots
+├── graph/                  # generated visualization plots
+├── Makefile                # Make file for entire assignment
+├── objective1-diff.md      # git diff file for task 1
+├── objective2-diff.md      # git diff file for task 2
+├── objective3-diff.md      # git diff file for task 3
+├── README.md               # readme file
+├── config.ini              # initial configuration file
 └── toydb/
     ├── pflayer/            # Paged File Layer (buf.c, pf.c, hash.c, pf.h, pftypes.h)
     ├── slotted/            # Slotted Page Record Layer (slotted.c, static_record.c, etc.)
     └── amlayer/            # Access Method B+ Tree Layer (am.c, amfns.c, amscan.c, etc.)
+
 ```
 
 ---
 
-## Quick Start (Automated Scripts)
+## Quick Start (Root Makefile)
 
-You can run the entire test suite across both PF and AM layers with one command:
+ToyDB includes a standalone top-level [Makefile](file:///home/ved/Desktop/IITJ/Semester_5/DBMS/assignment/Makefile) to build, test, benchmark, and clean the entire system without relying on any shell scripts:
+
+### 1. Compile Everything
 ```bash
-./start.sh
+make
+```
+This compiles all DBMS layers (`toydb/pflayer`, `toydb/slotted`, `toydb/amlayer`) and all test/benchmark binaries.
+
+### 2. Run All Tests & Benchmarks
+```bash
+make test
+```
+This automatically runs the complete test suite across all three objectives:
+- **Objective 1**: PF page allocation (`testpf`) and configurable buffer manager benchmarks with LRU/MRU eviction and dirty tracking (`testbuffer`).
+- **Objective 2**: Variable-length slotted-page CRUD (`testslotted`) and space utilization comparison (`evaluatespace`).
+- **Objective 3**: AM B+ tree unit tests (`test1`, `test2`, `test3`), bulk loading validation (`testbulk`), and comprehensive 3-way indexing evaluation (`evaluateindexing`).
+- Generates all visualization plots into `graph/` (`buffer_performance.png`, `space_utilization.png`, `indexing_performance.png`).
+
+### 3. Granular Test Targets
+You can also run tests for individual objectives directly:
+```bash
+make test_pf        # Objective 1: PF layer tests & buffer benchmarks
+make test_slotted   # Objective 2: Slotted page tests & space evaluation
+make test_am        # Objective 3: AM layer unit tests (test1, test2, test3, testbulk)
+make test_indexing  # Objective 3: 3-way indexing evaluation benchmark
+make plots          # Re-generate all evaluation plots
 ```
 
-To clean up all compiled binaries, intermediate objects, and generated test database files for a fresh run:
+### 4. Clean Build Artifacts & Test Databases
 ```bash
-./delete.sh
+make clean
 ```
+Removes all compiled object files (`*.o`), executables, and temporary database files (`file*`, `testrel*`, `test_bulk_rel*`, `student_*`, `testslotted_db*`, `bench_*.db*`).
 
 ---
 
@@ -181,7 +210,23 @@ This generates `graph/indexing_performance.png` comparing construction time, phy
    ```
 
 2. **Clean All Build Artifacts**:
+   Simply run from the root directory:
    ```bash
-   rm -f toydb/pflayer/*.o toydb/pflayer/testpf toydb/pflayer/testhash toydb/pflayer/file1 toydb/pflayer/file2
-   rm -f toydb/amlayer/*.o toydb/amlayer/test1 toydb/amlayer/test2 toydb/amlayer/test3 toydb/amlayer/testrel*
+   make clean
    ```
+   Or clean individual layers:
+   ```bash
+   make -C toydb/pflayer clean
+   make -C toydb/slotted clean
+   make -C toydb/amlayer clean
+   ```
+
+---
+
+## Declaration of AI Usage
+
+Artificial Intelligence (AI) tools were used during the completion of this assignment for the following purposes:
+- Writing and structuring unit test suites and validation drivers (`testbuffer.c`, `testslotted.c`, `testbulk.c`).
+- Writing Python plotting scripts (`plot_buffer.py`, `plot_space.py`, `plot_indexing.py`) to generate visualization graphs.
+- Creating the project `TODO.md` roadmap to organize milestones and systematically guide code implementation.
+- Assisting in debugging and writing evaluation benchmark routines.
